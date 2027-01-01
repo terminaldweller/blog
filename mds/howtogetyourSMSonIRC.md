@@ -51,7 +51,7 @@ We get static cerdentials so we can only do basic http auth. We dont need to enc
 In our case, the only resource we have is to be able to post anything on the endpoint so in our case, authentication and authorization will be synonimous.<br/>
 We can put the basic auth cerdentials in the url:
 
-```
+```txt
 https://user:pass@sms.mywebhook.com
 ```
 

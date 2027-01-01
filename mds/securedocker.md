@@ -52,7 +52,7 @@ The application is a regular application. gVisor aims to provide an environment 
 Every sandbox environment gets its own instance of Sentry. Every container in the sandbox gets its own instance of Gofer.<br/>
 gVisor currently does not support all system calls. You can find the list of supported system calls for amd64 [here](https://gvisor.dev/docs/user_guide/compatibility/linux/amd64/).<br/>
 
-```
+```txt
   -------------
   |Application|
   -------------
@@ -231,7 +231,7 @@ bwrap --seccomp 9 9<${TEMP_LOG} bash
 
 Then we can go and see where the logs end up. On my host, they are logged under `/var/log/audit/audit.log` and they look like this:
 
-```
+```txt
 type=SECCOMP msg=audit(1716144132.339:4036728): auid=1000 uid=1000 gid=1000 ses=1 subj=unconfined pid=19633 comm="bash" exe="/usr/bin/bash" sig=0 arch=c000003e syscall=13 compat=0 ip=0x7fa58591298f code=0x7ffc0000AUID="devi" UID="devi" GID="devi" ARCH=x86_64 SYSCALL=rt_sigaction
 type=SECCOMP msg=audit(1716144132.339:4036729): auid=1000 uid=1000 gid=1000 ses=1 subj=unconfined pid=19633 comm="bash" exe="/usr/bin/bash" sig=0 arch=c000003e syscall=13 compat=0 ip=0x7fa58591298f code=0x7ffc0000AUID="devi" UID="devi" GID="devi" ARCH=x86_64 SYSCALL=rt_sigaction
 type=SECCOMP msg=audit(1716144132.339:4036730): auid=1000 uid=1000 gid=1000 ses=1 subj=unconfined pid=19633 comm="bash" exe="/usr/bin/bash" sig=0 arch=c000003e syscall=13 compat=0 ip=0x7fa58591298f code=0x7ffc0000AUID="devi" UID="devi" GID="devi" ARCH=x86_64 SYSCALL=rt_sigaction
@@ -274,7 +274,7 @@ One gotcha with `read_only` and `tmpfs`. A tmpfs starts out empty. If you mount 
 
 ## Namespaces
 
-```
+```txt
 A namespace wraps a global system resource in an abstraction that makes it appear to the processes
 within the namespace that they have their own isolated instance of the global resource.  Changes
 to the global resource are visible to other processes that are members of the namespace, but are
@@ -411,7 +411,7 @@ SBOM is meant to help mitigate the threat of supply chain attacks(remember xz?).
 
 What is provenance?
 
-```
+```txt
 The provenance attestations include facts about the build process, including details such as:
 
     Build timestamps

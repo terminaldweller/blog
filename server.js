@@ -16,7 +16,7 @@ const mit = require("markdown-it")({ html: true })
   .use(require("markdown-it-multimd-table"))
   .use(require("markdown-it-highlightjs"), {
     inline: true,
-    auto: true,
+    auto: false,
     code: true,
   });
 const helmet = require("helmet");

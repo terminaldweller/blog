@@ -332,7 +332,7 @@ The other two options tell knot to handle the SOA serial automatically and to ke
 Our primary will only listen on its three yggdrasil routed addresses for XFRs. We also define the primary’s certificate and private key, together with the CA certificate.
 
 To generate the three TSIG secrets, run:
-```
+```txt
 keymgr -t xfr-ns1.mydomain.org. hmac-sha384
 keymgr -t xfr-ns2.mydomain.org. hmac-sha384
 keymgr -t xfr-ns3.mydomain.org. hmac-sha384

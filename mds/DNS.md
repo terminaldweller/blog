@@ -44,7 +44,7 @@ ODoH stands for oblivous DoH. It add an "oblivious" proxy in middle of the sourc
 
 Below you can see
 
-```
+```txt
         --- [ Request encrypted with Target public key ] -->
    +---------+             +-----------+             +-----------+
    | Client  +-------------> Oblivious +-------------> Oblivious |
@@ -62,7 +62,7 @@ The main problem with this sort of a solution is that there is always an element
 We could run our own oblivious proxy but then if it's just you and your friends using the proxy, then your proxy is not obfuscating much, is it now?<br/>
 And then there is the "oblivious" aspect of the solution. How can we enforce that? How can you verify that?<br/>
 
-```
+```txt
 Trust Me Bruh. We don't Log anything ...
 ```
 

@@ -43,7 +43,7 @@ Matrix and IRC both have a rich ecosystem of bridges. Matrix has a growing fan b
 
 ## [bitlbee-libpurple](https://github.com/bitlbee/bitlbee)
 
-```
+```txt
 it'll be bitlbee
 ```
 
@@ -53,7 +53,7 @@ libpurple has an origin story similar to libreadline. Basically it used to live 
 
 List of protocols supported by libpurple:<br/>
 
-```
+```txt
 aim
 bitlbee-discord
 bitlbee-mastodon
