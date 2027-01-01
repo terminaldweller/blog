@@ -4,7 +4,6 @@ const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
-mongoose.Promise = global.Promise;
 const db = {};
 db.mongoose = mongoose;
 const db_pass = fs.readFileSync("/run/secrets/mongo_pass").toString();
@@ -21,14 +20,13 @@ const BlogPostSchema = new Schema({
 });
 
 // a simple hook to update the timestamp(lastUpdatedAt) on update
-BlogPostSchema.pre("save", function (next) {
+BlogPostSchema.pre("save", function () {
   this.lastUpdatedAt = Date.now();
-  next();
 });
 
 function dbInit() {
   db.mongoose
-    .connect(db.url, { useNewUrlParser: true, useUnifiedTopology: true })
+    .connect(db.url)
     .then(() => {
       console.log("successfully connected to db");
     })

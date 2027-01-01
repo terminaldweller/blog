@@ -90,36 +90,48 @@ var blogs = [
     title: "A recursive DNS server",
     slug: "a_recursive_dns_server",
     body: fs.readFileSync(path.join(__dirname) + "/mds/arecursivednsserver.md"),
-    teaser: fs.readFileSync(path.join(__dirname) + "/mds/arecursivednsserver.txt"),
+    teaser: fs.readFileSync(
+      path.join(__dirname) + "/mds/arecursivednsserver.txt",
+    ),
     keywords: ["dns", "dnsdist"],
   },
   {
     title: "An authoritative DNS server",
     slug: "a_authoritative_dns_server",
-    body: fs.readFileSync(path.join(__dirname) + "/mds/anauthoritativednsserver.md"),
-    teaser: fs.readFileSync(path.join(__dirname) + "/mds/anauthoritativednsserver.txt"),
-    keywords: ["dns","yggdrasil","dnsdist","knot"],
+    body: fs.readFileSync(
+      path.join(__dirname) + "/mds/anauthoritativednsserver.md",
+    ),
+    teaser: fs.readFileSync(
+      path.join(__dirname) + "/mds/anauthoritativednsserver.txt",
+    ),
+    keywords: ["dns", "yggdrasil", "dnsdist", "knot"],
   },
   {
     title: "Yggdrasil All the Things",
     slug: "yggdrasil_all_the_things",
-    body: fs.readFileSync(path.join(__dirname) + "/mds/yggdrasilallthethings.md"),
-    teaser: fs.readFileSync(path.join(__dirname) + "/mds/yggdrasilallthethings.txt"),
-    keywords: ["yggdrasil","vxlan","openwrt","linux","freebsd"],
+    body: fs.readFileSync(
+      path.join(__dirname) + "/mds/yggdrasilallthethings.md",
+    ),
+    teaser: fs.readFileSync(
+      path.join(__dirname) + "/mds/yggdrasilallthethings.txt",
+    ),
+    keywords: ["yggdrasil", "vxlan", "openwrt", "linux", "freebsd"],
   },
   {
     title: "WiFi Security",
     slug: "wifisecurity",
     body: fs.readFileSync(path.join(__dirname) + "/mds/wifisecurity.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/wifisecurity.txt"),
-    keywords: ["wifi","airsnitch","nftables","openwrt"],
-  }
+    keywords: ["wifi", "airsnitch", "nftables", "openwrt"],
+  },
 ];
 
 // use the timestamp in the footer of the post. with the current time, every post
 // looks new to rss readers whenever the db is reloaded
 blogs.forEach((blog) => {
-  const stamps = [...blog.body.toString().matchAll(/timestamp:(\d+)/g)];
+  blog.body = blog.body.toString();
+  blog.teaser = blog.teaser.toString();
+  const stamps = [...blog.body.matchAll(/timestamp:(\d+)/g)];
   if (stamps.length) {
     blog.lastUpdatedAt = Number(stamps.pop()[1]) * 1000;
   } else if (!blog.lastUpdatedAt) {
@@ -127,10 +139,17 @@ blogs.forEach((blog) => {
   }
 });
 
-db.blogposts.insertMany(blogs);
-// db.blogposts.updateMany(
-//   { $set: blogs },
-//   {
-//     upsert: true,
-//   },
-// );
+// update the posts that are already there and add the new ones
+const result = db.blogposts.bulkWrite(
+  blogs.map((blog) => ({
+    replaceOne: {
+      filter: { slug: blog.slug },
+      replacement: blog,
+      upsert: true,
+    },
+  })),
+);
+console.log(
+  `${result.upsertedCount} added, ${result.modifiedCount} updated, ` +
+    `${blogs.length - result.upsertedCount - result.modifiedCount} unchanged`,
+);

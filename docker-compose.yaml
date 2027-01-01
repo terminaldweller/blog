@@ -88,8 +88,6 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:27117:27017"
-      - "127.0.0.1:27118:27018"
-      - "127.0.0.1:27119:27019"
     volumes:
       - blog-data:/data/db
     environment:
@@ -100,6 +98,9 @@ services:
       - mongo_pass
     security_opt:
       - no-new-privileges
+    cap_drop:
+      - ALL
+    user: "999:999" # mongodb
     runtime: runsc
 networks:
   blognet:
