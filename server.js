@@ -4,7 +4,6 @@
 const express = require("express");
 const sitemap = require("express-sitemap-xml");
 const path = require("path");
-const fs = require("fs");
 const mit = require("markdown-it")({ html: true })
   .enable(["table"])
   .disable(["strikethrough"])
@@ -29,6 +28,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.static(path.join(__dirname, "css")));
 app.use(express.static(path.join(__dirname, "static")));
+app.use("/katex", express.static(path.dirname(require.resolve("katex"))));
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
 app.set("view engine", "pug");
@@ -45,57 +45,51 @@ app.use((req, res, next) => {
 
 app.use(morgan("combined"));
 
-async function enumerateDir() {
-  return await fs.readdirSync(path.join(__dirname, "mds"));
+const baseUrl = "https://blog.terminaldweller.com";
+
+// rendering a post is slow, so only do it again if the post has changed
+const rendered = new Map();
+
+function renderBody(post) {
+  const cached = rendered.get(post.slug);
+  if (cached && cached.body === post.body) {
+    return cached.html;
+  }
+  const html = mit.render(post.body);
+  rendered.set(post.slug, { body: post.body, html: html });
+  return html;
 }
 
-function renderAndSend_v2(req, res, slug) {
-  console.log(slug);
-  model.blogPost
-    .findOne(
-      { slug: slug },
-      {
-        projection: {
-          _id: 0,
-          title: 0,
-          teaser: 0,
-        },
-      },
-    )
-    .then(function (blogPost) {
-      return res.render("index.ejs", {
-        cache: true,
-        data: {
-          blogHttp: mit.render(blogPost.body),
-          lastUpdatedAt: blogPost.lastUpdatedAt,
-          keywords: blogPost.keywords,
-        },
-      });
-    })
-    .catch(function (err) {
-      console.log(err);
-      return err;
-    });
+// pass errors on to the error handler, otherwise the request never gets an answer
+function handle(fn) {
+  return (req, res, next) => fn(req, res, next).catch(next);
 }
 
-function renderTagPage(req, res, tag) {
-  model.blogPost
-    .find(
-      { keywords: { $in: [tag] } },
-      { projection: { _id: 0, title: 0, teaser: 0, body: 0, keywords: 0 } },
-    )
-    .then(function (blogPosts) {
-      return res.render("tags.ejs", {
-        cache: true,
-        data: {
-          blogPosts: blogPosts,
-        },
-      });
-    })
-    .catch(function (err) {
-      console.log(err);
-      return err;
-    });
+function sendPost(res, post) {
+  const html = renderBody(post);
+  res.render("index.ejs", {
+    cache: true,
+    data: {
+      title: post.title,
+      blogHttp: html,
+      hasMath: html.includes('class="katex'),
+      lastUpdatedAt: post.lastUpdatedAt,
+      keywords: post.keywords,
+    },
+  });
+}
+
+async function sitemapUrls() {
+  const posts = await model.blogPost.find({}).select("slug lastUpdatedAt");
+  return [
+    "/",
+    "/about",
+    "/archive",
+    ...posts.map((post) => ({
+      url: "/posts/" + post.slug,
+      lastMod: new Date(post.lastUpdatedAt),
+    })),
+  ];
 }
 
 app.get("/health", (req, res) => {
@@ -109,91 +103,81 @@ app.get("/about", (req, res) => {
   res.sendFile(path.join(__dirname, "static/about.html"));
 });
 
-app.get("/archive", (req, res) => {
-  res.type("text/html");
-  model.blogPost
-    .find({}, { _id: 0, body: 0, teaser: 0, keywords: 0, lastUpdatedAt: 0 })
-    .then(function (blogPosts) {
-      res.render("archive.ejs", {
-        cache: true,
-        data: {
-          blogPosts: blogPosts,
-        },
-      });
-    })
-    .catch(function (err) {
-      console.log(err);
-      return err;
-    });
-});
+app.get(
+  "/archive",
+  handle(async (req, res) => {
+    const blogPosts = await model.blogPost.find({}).select("title slug");
+    res.render("archive.ejs", { cache: true, data: { blogPosts: blogPosts } });
+  }),
+);
 
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain");
-  let robots_txt = "Sitemap: http://blog.terminaldweller.com\n";
+  let robots_txt = "Sitemap: " + baseUrl + "/sitemap.xml\n";
   robots_txt += "User-agent: *\n";
   robots_txt += "Disallow: \n";
   robots_txt += "Crawl-Delay: 20";
   res.send(robots_txt);
 });
 
-app.get("/rss/feed", (req, res) => {
-  res.type("application/rss+xml");
-  model.blogPost
-    .find({})
-    .sort("-lastUpdatedAt")
-    .select("title slug lastUpdatedAt teaser")
-    .then(function (posts) {
-      return res.render("rss_feed_v2.pug", { cache: true, posts: posts });
-    })
-    .catch(function (err) {
-      console.log(err);
-      return err;
-    });
-});
+app.get(
+  "/rss/feed",
+  handle(async (req, res) => {
+    const posts = await model.blogPost
+      .find({})
+      .sort("-lastUpdatedAt")
+      .select("title slug lastUpdatedAt teaser");
+    res.type("application/rss+xml");
+    res.render("rss_feed_v2.pug", { cache: true, posts: posts });
+  }),
+);
 
-app.get("/posts/:postName", (req, res) => {
-  if (req.params["postName"] == "") {
-    res.write("nothing requested!");
-  }
-  renderAndSend_v2(req, res, req.params.postName);
-});
+app.get(
+  "/posts/:postName",
+  handle(async (req, res, next) => {
+    const post = await model.blogPost.findOne({ slug: req.params.postName });
+    return post ? sendPost(res, post) : next();
+  }),
+);
 
-app.get("/tags/:tagName", (req, res) => {
-  if (req.params["tagName"] == "") {
-    res.write("nothing requested!");
-  }
-  renderTagPage(req, res, req.params.tagName);
-});
+app.get(
+  "/tags/:tagName",
+  handle(async (req, res, next) => {
+    const blogPosts = await model.blogPost
+      .find({ keywords: req.params.tagName })
+      .select("title slug");
+    if (!blogPosts.length) {
+      return next();
+    }
+    res.render("tags.ejs", { cache: true, data: { blogPosts: blogPosts } });
+  }),
+);
 
-app.get("/$", (req, res) => {
-  model.blogPost
-    .find({}, { projection: { _id: 0, title: 0, teaser: 0 } })
-    .limit(1)
-    .sort({ $natural: -1 })
-    .then(function (blogPost) {
-      return res.render("index.ejs", {
-        cache: true,
-        data: {
-          blogHttp: mit.render(blogPost[0].body),
-          lastUpdatedAt: blogPost[0].lastUpdatedAt,
-          keywords: blogPost[0].keywords,
-        },
-      });
-    })
-    .catch(function (err) {
-      console.log(err);
-      return err;
-    });
-});
+app.get(
+  "/$",
+  handle(async (req, res, next) => {
+    const post = await model.blogPost.findOne({}).sort({ $natural: -1 });
+    return post ? sendPost(res, post) : next();
+  }),
+);
 
-app.use(sitemap(enumerateDir, "https://blog.terminaldweller.com"));
+app.use(sitemap(sitemapUrls, baseUrl));
 
 app.use((req, res) => {
-  return res.status(404).send({ message: "Path" + req.url + "not found!" });
+  return res.status(404).send({ message: "Path " + req.url + " not found!" });
 });
 
-app.use((err, req, res) => {
-  return res.status(500).send({ error: err });
+// express only treats this as an error handler if it has all four arguments
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = err.status || 500;
+  return res
+    .status(status)
+    .send({ error: status < 500 ? "bad request" : "internal error" });
 });
 
 app.listen(9000, () => console.log("Server is running on port 9000"));

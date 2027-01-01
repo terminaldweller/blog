@@ -3,8 +3,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width">
-    <title>Blog</title>
+    <title><%= data.title %></title>
     <link rel="stylesheet" href="/master.css" type="text/css" media="screen" title="no title" charset="utf-8">
+    <% if (data.hasMath) { %>
+    <link rel="stylesheet" href="/katex/katex.min.css" type="text/css">
+    <% } %>
     <link rel="alternate" type="application/rss+xml" title="RSS" href="/rss/feed">
     <!-- <link rel="alternate" type="application/atom+xml" title="RSS" href="/feed/rss"> -->
   </head>

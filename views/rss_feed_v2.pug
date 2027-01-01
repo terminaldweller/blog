@@ -16,7 +16,7 @@ rss(version='2.0', xmlns:atom='http://www.w3.org/2005/Atom')
                 link https://blog.terminaldweller.com/posts/#{post.slug}
                 description
                     | <![CDATA[
-                    | #{post.teaser}
+                    | !{post.teaser.replace(/]]>/g, ']]]]><![CDATA[>')}
                     | ]]>
                 pubDate= new Date(post.lastUpdatedAt).toUTCString()
                 guid(isPermaLink='false') https://blog.terminaldweller.com/blog/#{post.slug}

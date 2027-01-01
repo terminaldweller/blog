@@ -5,8 +5,8 @@ RUN openssl req -nodes -new -x509 -subj="/C=US/ST=Denial/L=springfield/O=Dis/CN=
 
 FROM node:lts-alpine3.24
 COPY --from=certbuilder /certs/ /certs
-COPY ./package.* /server/
-RUN cd /server && npm install --production
+COPY ./package.json ./package-lock.json /server/
+RUN cd /server && npm ci --omit=dev
 COPY ./css /server/css/
 COPY ./views /server/views/
 COPY ./static /server/static/

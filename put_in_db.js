@@ -10,7 +10,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/cstruct2luatable.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/cstruct2luatable.txt"),
     keywords: ["c", "lua"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "Lazy Makefiles",
@@ -18,7 +17,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/lazymakefiles.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/lazymakefiles.txt"),
     keywords: ["makefile", "c", "c++"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "One Chat Client For Everything",
@@ -37,7 +35,6 @@ var blogs = [
       "bitlbee",
       "irssi",
     ],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "How to Get your SMS on IRC",
@@ -49,7 +46,6 @@ var blogs = [
       path.join(__dirname) + "/mds/howtogetyourSMSonIRC.txt",
     ),
     keywords: ["irc", "bot", "sms"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title:
@@ -58,7 +54,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/DNS.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/DNS.txt"),
     keywords: ["dns", "dot", "dot", "odoh", "tor", "dnscrypt-proxy", "vagrant"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "After NTP comes NTS",
@@ -66,7 +61,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/NTP.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/NTP.txt"),
     keywords: ["ntp", "nts", "socks5"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "Docker, Linux, Security. Kinda.",
@@ -74,7 +68,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/securedocker.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/securedocker.txt"),
     keywords: ["docker", "linux", "security"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "A Disposable Firefox Instance",
@@ -84,7 +77,6 @@ var blogs = [
       path.join(__dirname) + "/mds/disposablefirefox.txt",
     ),
     keywords: ["vagrant", "linux", "libvirt", "firefox", "qemu", "ufw"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "Make your zsh prompt go faster",
@@ -92,7 +84,7 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/zshgofast.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/zshgofast.txt"),
     keywords: ["zsh"],
-    lastUpdatedAt: Date.now(),
+    lastUpdatedAt: Date.parse("2024-12-29"), // no timestamp in the post
   },
   {
     title: "A recursive DNS server",
@@ -100,7 +92,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/arecursivednsserver.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/arecursivednsserver.txt"),
     keywords: ["dns", "dnsdist"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "An authoritative DNS server",
@@ -108,7 +99,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/anauthoritativednsserver.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/anauthoritativednsserver.txt"),
     keywords: ["dns","yggdrasil","dnsdist","knot"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "Yggdrasil All the Things",
@@ -116,7 +106,6 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/yggdrasilallthethings.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/yggdrasilallthethings.txt"),
     keywords: ["yggdrasil","vxlan","openwrt","linux","freebsd"],
-    lastUpdatedAt: Date.now(),
   },
   {
     title: "WiFi Security",
@@ -124,9 +113,19 @@ var blogs = [
     body: fs.readFileSync(path.join(__dirname) + "/mds/wifisecurity.md"),
     teaser: fs.readFileSync(path.join(__dirname) + "/mds/wifisecurity.txt"),
     keywords: ["wifi","airsnitch","nftables","openwrt"],
-    lastUpdatedAt: Date.now(),
   }
 ];
+
+// use the timestamp in the footer of the post. with the current time, every post
+// looks new to rss readers whenever the db is reloaded
+blogs.forEach((blog) => {
+  const stamps = [...blog.body.toString().matchAll(/timestamp:(\d+)/g)];
+  if (stamps.length) {
+    blog.lastUpdatedAt = Number(stamps.pop()[1]) * 1000;
+  } else if (!blog.lastUpdatedAt) {
+    throw new Error(blog.slug + " has no timestamp");
+  }
+});
 
 db.blogposts.insertMany(blogs);
 // db.blogposts.updateMany(
